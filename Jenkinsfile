@@ -2,7 +2,7 @@ pipeline {
  	agent none
  	tools {
 		maven 'Maven 3.9.0' 
-		jdk 'Bellsoft Liberica NIK 23 (JDK 21)' 
+		jdk 'Bellsoft Liberica NIK 25 (JDK 25)' 
 	}
 	
 	environment {
@@ -95,6 +95,12 @@ pipeline {
 					agent {
 						label 'install4j && linux && aarch64'
 					}
+					
+                    tools {
+                        maven 'Maven 3.9.0' 
+                        jdk 'Graal JDK 25' 
+                    }
+                    
 					steps {
 						configFileProvider([
 					 			configFile(
@@ -134,6 +140,11 @@ pipeline {
 					agent {
 						label 'install4j && windows && dynamic'
 					}
+                    
+                    tools {
+                        jdk 'Graal JDK 25' 
+                    }
+                    
 					steps {
 						configFileProvider([
 					 			configFile(
@@ -146,21 +157,29 @@ pipeline {
 					 		withMaven(
 					 			globalMavenSettingsConfig: "${env.MAVEN_CONFIG_ID}"
 					 		) {
-					 		  	bat 'mvn -U ' +
-                                   '-P translate ' + 
-					 		  	    '-Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
-					 		  	    '-Dinstall4j.exe.suffix=.exe ' +
-					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
-					 		  	   '-P cross-platform,native-image,installers ' +
-				 		  	        '-DbuildInstaller=true clean package'
-					 		  	
-					 		  	/* Stash installers */
-			        			stash includes: 'installer/target/media/*', name: 'windows-jadbus'
-			        			
-			        			/* Stash updates.xml */
-			        			dir('installer/target/media') {
-									stash includes: 'updates.xml', name: 'windows-jadbus-updates-xml'
-			        			}
+                                 withCredentials([string(credentialsId: 'windows-signing-etoken-pin', variable: 'SIGNING_PIN')]) {
+                                     withCredentials([usernamePassword(credentialsId: 'athene', usernameVariable: 'ATHENE_USERNAME', passwordVariable: 'ATHENE_PASSWORD')]) {
+                                
+                                
+        					 		  	bat 'mvn -U ' +
+                                           '-P translate ' + 
+        					 		  	    '-Dinstall4j.verbose=true -Dbuild.mediaTypes=windows,windowsArchive ' +
+        					 		  	    '-Dinstall4j.exe.suffix=.exe ' +
+        					 		  	    '-Dathene.repo=jadaptive ' +
+                                            '-Dathene.windows.sign.passphrase="%SIGNING_PIN%" ' +
+        					 		  	    '"-Dbuild.projectProperties=%BUILD_PROPERTIES%" ' +
+        					 		  	   '-P cross-platform,native-image,installers ' +
+        				 		  	        '-DbuildInstaller=true clean package'
+        					 		  	
+        					 		  	/* Stash installers */
+        			        			stash includes: 'installer/target/media/*', name: 'windows-jadbus'
+        			        			
+        			        			/* Stash updates.xml */
+        			        			dir('installer/target/media') {
+        									stash includes: 'updates.xml', name: 'windows-jadbus-updates-xml'
+        			        			}
+        			        		}
+        			        	}
 					 		}
         				}
 					}
@@ -171,8 +190,14 @@ pipeline {
 				 */
 				stage ('MacOS Jadbus Installers') {
 					agent {
-						label 'install4j && macos && x86_64 && macos14'
+						label 'install4j && macos && x86_64 && macos15'
 					}
+					
+                    tools {
+                        maven 'Maven 3.9.0' 
+                        jdk 'Graal JDK 25' 
+                    }
+    
 					steps {
 						configFileProvider([
 					 			configFile(
@@ -252,6 +277,11 @@ pipeline {
 			agent {
 				label 'linux && !remote'
 			}
+			
+            tools {
+                jdk 'Graal JDK 25' 
+            }
+                    
 			steps {
     			
     			/* Clean */
